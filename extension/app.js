@@ -3,16 +3,25 @@
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
 const panel = $('#panel');
+const tabs = $('#tabs');
 const editor = $('#editor');
 const query = $('#query');
 const menu = $('#engines');
+const wallpaper = $('#wallpaper img');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 // Preserve the original storage names for users updating an unpacked installation.
 const storageKey = 'luma-v1';
-let state = JSON.parse(localStorage.getItem(storageKey)) || defaultState();
+let statusTimer;
+let state;
+try {
+  state = JSON.parse(localStorage.getItem(storageKey));
+} catch {
+  // An unreadable preference must not leave the new tab blank.
+  showStatus('未能读取本地设置，暂时使用默认设置');
+}
+state ??= defaultState();
 let imageURL;
 let dragId;
-let statusTimer;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -147,7 +156,7 @@ function drawTime(now, animate) {
     if (previous.textContent === value[i]) continue;
     const next = element('span', '', value[i]);
     slot.replaceChildren(next);
-    if (!animate || reducedMotion.matches) continue;
+    if (!animate || reducedMotion.matches || root.classList.contains('starting')) continue;
     slot.style.setProperty('--delay', delay + 'ms');
     previous.className = 'digit-out';
     next.className = 'digit-in';
@@ -334,6 +343,7 @@ function moveItem(items, from, to) {
 const favorites = $('#favorites');
 const fold = $('#fold');
 const categoryOptions = $('#category-options');
+const categories = $('#categories');
 fold.append(icon('chevron'));
 
 function updateDrawer() {
@@ -352,17 +362,35 @@ fold.onclick = () => {
   save();
 };
 
-function centerCategory() {
-  const categories = $('#categories');
-  const selected = categories.querySelector('[aria-pressed=true]');
-  if (!selected || !categories.clientWidth) return;
-  categories.scrollLeft = selected.offsetLeft - (categories.clientWidth - selected.offsetWidth) / 2;
+// Use the scroller's own coordinates so the glass stays attached during horizontal scrolling.
+function positionSelection(nav, animate = false) {
+  const selected = nav.querySelector('[aria-pressed=true]');
+  if (!selected || !nav.clientWidth) return;
+  const slide = animate && !reducedMotion.matches;
+  const left = selected.offsetLeft;
+  const width = selected.offsetWidth;
+  nav.classList.toggle('sliding', slide);
+  nav.style.setProperty('--selection-left', left + 'px');
+  nav.style.setProperty('--selection-width', width + 'px');
+  if (slide) {
+    nav.animate([
+      { scale: '1' },
+      { scale: '1.12 .94', offset: .32 },
+      { scale: '1' }
+    ], { pseudoElement: '::before', duration: 380, easing: 'ease-out' });
+  }
+  if (nav === categories && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollTo({ left: left - (nav.clientWidth - width) / 2, behavior: slide ? 'smooth' : 'instant' });
+  }
 }
 
-// Recenter after unfolding or resizing, when the nav has regained its full width.
-new ResizeObserver(centerCategory).observe($('#categories'));
+const selectionObserver = new ResizeObserver(entries => {
+  for (const entry of entries) positionSelection(entry.target);
+});
+selectionObserver.observe(categories);
+selectionObserver.observe(tabs);
 
-$('#categories').addEventListener('wheel', event => {
+categories.addEventListener('wheel', event => {
   const bar = event.currentTarget;
   if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && bar.scrollWidth > bar.clientWidth) {
     event.preventDefault();
@@ -371,16 +399,19 @@ $('#categories').addEventListener('wheel', event => {
 }, { passive: false });
 
 function renderLinks() {
-  const categories = $('#categories');
   categories.replaceChildren();
   for (const group of state.groups) {
     const button = element('button', '', group.name);
     button.setAttribute('aria-pressed', state.group === group.id);
     button.title = group.name + ' · 右键编辑分类';
     button.onclick = () => {
+      if (state.group === group.id) return;
       state.group = group.id;
+      categories.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      positionSelection(categories, true);
+      renderTiles();
       save();
-      renderLinks();
     };
     button.oncontextmenu = event => {
       event.preventDefault();
@@ -388,7 +419,11 @@ function renderLinks() {
     };
     categories.append(button);
   }
-  centerCategory();
+  positionSelection(categories);
+  renderTiles();
+}
+
+function renderTiles() {
   const links = $('#links');
   links.replaceChildren();
   for (const item of state.links.filter(link => link.group === state.group)) {
@@ -423,7 +458,7 @@ function renderLinks() {
     links.append(wrapper);
   }
   const add = element('button', 'tile');
-  const plus = element('span', 'mark glass');
+  const plus = element('span', 'mark add-tile');
   plus.append(icon('plus'));
   label(add, '添加快捷方式');
   add.append(plus, element('span', 'caption', '添加'));
@@ -635,11 +670,11 @@ function renderFilters() {
 }
 
 function renderWallpaper() {
-  const background = $('#wallpaper');
   const src = wallpaperSource(state.wallpaper);
-  background.style.backgroundImage = src ? 'url("' + src + '")' : 'none';
-  background.style.backgroundColor = state.color;
-  background.style.backgroundPosition = state.wallpaper === 'dusk' ? 'center 30%' : 'center';
+  if (!src) wallpaper.removeAttribute('src');
+  else if (wallpaper.getAttribute('src') !== src) wallpaper.src = src;
+  $('#wallpaper').style.backgroundColor = state.color;
+  wallpaper.style.objectPosition = state.wallpaper === 'dusk' ? 'center 30%' : 'center';
   $('#color').value = state.color;
   $('#use-color').setAttribute('aria-pressed', state.wallpaper === 'solid');
   renderFilters();
@@ -704,8 +739,9 @@ $('#file').onchange = async event => {
 
 function openPanel(tab) {
   const library = tab === 'all-links';
+  const switching = panel.open && tabs.querySelector('[aria-pressed=true]')?.dataset.tab !== tab;
   $('#panel-title').textContent = library ? '全部快捷方式' : '设置';
-  $('#tabs').hidden = library;
+  tabs.hidden = library;
   document.querySelectorAll('[data-tab]').forEach(button => {
     button.setAttribute('aria-pressed', button.dataset.tab === tab);
   });
@@ -719,7 +755,8 @@ function openPanel(tab) {
     if (!imageURL && state.imageVersion) restoreImage();
   }
   if (!panel.open) panel.showModal();
-  panel.scrollTop = 0;
+  if (!library) positionSelection(tabs, switching);
+  $('#panel-content').scrollTop = 0;
   if (library) $('#filter').focus();
 }
 
@@ -750,5 +787,19 @@ function render() {
   if (!$('#all-links').hidden) renderCollection();
 }
 
-render();
-if (state.wallpaper === 'custom') restoreImage();
+async function start() {
+  const customImage = state.wallpaper === 'custom' ? restoreImage() : null;
+  render();
+  const ready = [];
+  if (state.clock) ready.push(document.fonts.ready);
+  for (const img of document.querySelectorAll('#picker img, #favorites:not([hidden], .collapsed) img')) {
+    ready.push(img.decode());
+  }
+  // Decode the exact element being painted, including images restored from IndexedDB.
+  if (customImage) await customImage;
+  if (wallpaper.src) ready.push(wallpaper.decode());
+  // A missing image should fall back to the saved color without blocking the page.
+  await Promise.allSettled(ready);
+}
+
+start().finally(() => root.classList.remove('starting'));

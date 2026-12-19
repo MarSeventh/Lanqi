@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="starting">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,9 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <div id="wallpaper" aria-hidden="true"></div>
+  <div id="wallpaper" aria-hidden="true">
+    <img alt="" decoding="sync" fetchpriority="high">
+  </div>
   <div id="shade" aria-hidden="true"></div>
   <header>
     <button class="glass round" id="library" aria-label="全部快捷方式" title="全部快捷方式">
@@ -39,7 +41,7 @@
     <section id="favorites" aria-label="快捷方式">
       <div class="glass" id="category-bar">
         <div id="category-options">
-          <nav id="categories" aria-label="快捷方式分类"></nav>
+          <nav id="categories" class="segments" aria-label="快捷方式分类"></nav>
           <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
         </div>
         <button id="fold" aria-controls="category-options link-drawer" aria-expanded="true">
@@ -60,7 +62,7 @@
       <h1 id="panel-title"></h1>
       <button class="close" data-icon="close" aria-label="关闭"></button>
     </div>
-    <nav id="tabs" aria-label="设置选项">
+    <nav id="tabs" class="segments" aria-label="设置选项">
       <button data-tab="appearance">外观</button>
       <button data-tab="background">壁纸</button>
       <button data-tab="searching">搜索</button>
