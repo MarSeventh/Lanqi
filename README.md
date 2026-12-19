@@ -41,8 +41,6 @@
 
 修改 `extension/manifest.json` 的版本并提交后，推送对应的版本标签（例如 `v1.1.0`）。[Release 工作流](.github/workflows/release.yml) 验证标签和清单版本，检查脚本及资源，将该提交中的 `extension/` 内容打包为 `Lanqi-Edge.zip` 并发布到 GitHub Releases。
 
-GitHub Pages 从 `main` 的 `docs/` 目录发布。隐私政策不标注扩展版本号。仅在政策内容变更时，同步更新[隐私政策原文](PRIVACY.md)、[网页版本](docs/privacy/index.html)及更新日期。
-
 ## 许可
 
 原创代码、文档及项目图标采用 [GNU GPL v3.0](LICENSE)（GPL-3.0-only）。第三方照片、网站图标和字体适用各自的许可及商标规则，详见 [素材说明](extension/NOTICE.md)。
