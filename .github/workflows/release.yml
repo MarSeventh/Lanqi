@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check tag and extension files
+        run: |
+          version=$(jq -er .version extension/manifest.json)
+          if [[ "$GITHUB_REF" != "refs/tags/v$version" ]]; then
+            echo "::error::Choose the tag v$version matching extension/manifest.json."
+            exit 1
+          fi
+          node --check extension/app.js
+          node --check extension/data.js
+
+      - name: Package the extension with manifest.json at the root
+        run: |
+          git archive --format=zip --output=Lanqi-Edge.zip HEAD:extension
+          unzip -tq Lanqi-Edge.zip
+          python3 - <<'PY'
+          import json
+          from zipfile import ZipFile
+
+          with ZipFile("Lanqi-Edge.zip") as archive:
+              manifest = json.loads(archive.read("manifest.json"))
+              required = [
+                  manifest["chrome_url_overrides"]["newtab"],
+                  *manifest["icons"].values(),
+                  "_locales/" + manifest["default_locale"] + "/messages.json",
+                  "style.css", "data.js", "app.js", "NOTICE.md", "LICENSE"
+              ]
+              for name in required:
+                  if not archive.getinfo(name).file_size:
+                      raise ValueError(f"Empty file: {name}")
+          PY
+          sha256sum Lanqi-Edge.zip >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          请下载下方的 **Lanqi-Edge.zip**，解压到准备长期保留的位置。
+          在 Edge 打开 `edge://extensions/`，启用「开发人员模式」，点击「加载解压缩的扩展」，选择直接包含 `manifest.json` 的文件夹。
+
+          已经安装的用户可将 ZIP 内容覆盖到原扩展目录，在扩展管理页点击「重新加载」。
+
+          [产品介绍](https://marseventh.github.io/Lanqi/) · [隐私政策](https://marseventh.github.io/Lanqi/privacy/) · [反馈问题](https://github.com/MarSeventh/Lanqi/issues)
+          NOTES
+          gh release create "$GITHUB_REF_NAME" Lanqi-Edge.zip \
+            --verify-tag --title "岚栖 · 新标签页 $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes

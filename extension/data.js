@@ -61,7 +61,8 @@ function defaultState() {
     ]
   };
   return {
-    theme: 'auto', clock: true, hour24: true, shortcuts: true, newTab: false,
+    theme: 'auto', clock: true, hour24: true, seconds: false,
+    shortcuts: true, collapsed: false, newTab: false,
     wallpaper: 'dusk', color: '#465b80', dim: 8, blur: 0,
     engine: 'google', engines: [], group: 'daily',
     groups: [

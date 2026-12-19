@@ -103,22 +103,78 @@ document.querySelectorAll('[data-theme]').forEach(button => {
   button.onclick = () => changeTheme(button.dataset.theme);
 });
 
-function tick() {
-  const now = new Date();
+const clock = $('#clock');
+const time = $('#time');
+const digits = $('#digits');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let clockTimer;
+
+function drawTime(now, animate) {
   const hours = now.getHours();
-  const hour = state.hour24 ? hours : hours % 12 || 12;
-  const time = $('#time');
-  time.textContent = String(hour).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const fields = [state.hour24 ? hours : hours % 12 || 12, now.getMinutes()];
+  if (state.seconds) fields.push(now.getSeconds());
+  const value = fields.map(number => String(number).padStart(2, '0')).join(':');
+  const period = state.hour24 ? '' : hours < 12 ? 'AM' : 'PM';
+
   time.dateTime = now.toISOString();
-  if (!state.hour24) time.append(element('small', '', hours < 12 ? 'AM' : 'PM'));
-  $('#date').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日   星期' + '日一二三四五六'[now.getDay()];
+  time.setAttribute('aria-label', period ? value + ' ' + period : value);
+  const date = (now.getMonth() + 1) + '月' + now.getDate() + '日   星期' + '日一二三四五六'[now.getDay()];
+  if ($('#date').textContent !== date) $('#date').textContent = date;
+
+  const suffix = time.querySelector('small');
+  if (!period) suffix?.remove();
+  else if (!suffix) time.append(element('small', '', period));
+  else if (suffix.textContent !== period) suffix.textContent = period;
+
+  if (!animate) {
+    digits.querySelectorAll('.digit-out').forEach(node => node.remove());
+    digits.querySelectorAll('.digit-in').forEach(node => node.classList.remove('digit-in'));
+  }
+  if (digits.childElementCount !== value.length) {
+    digits.replaceChildren(...Array.from(value, char => {
+      const slot = element('span', char === ':' ? 'separator' : 'digit');
+      slot.append(element('span', '', char));
+      return slot;
+    }));
+    return;
+  }
+
+  // Start at the least significant digit so carries follow in a short wave.
+  let delay = 0;
+  for (let i = value.length - 1; i >= 0; i--) {
+    const slot = digits.children[i];
+    const previous = slot.firstElementChild;
+    if (previous.textContent === value[i]) continue;
+    const next = element('span', '', value[i]);
+    slot.replaceChildren(next);
+    if (!animate || reducedMotion.matches) continue;
+    slot.style.setProperty('--delay', delay + 'ms');
+    previous.className = 'digit-out';
+    next.className = 'digit-in';
+    slot.append(previous);
+    next.addEventListener('animationend', () => {
+      previous.remove();
+      next.classList.remove('digit-in');
+    }, { once: true });
+    delay += 24;
+  }
 }
 
-function scheduleClock() {
-  tick();
-  setTimeout(scheduleClock, 60020 - Date.now() % 60000);
+function syncClock(animate = false) {
+  clearTimeout(clockTimer);
+  clock.hidden = !state.clock;
+  if (clock.hidden || document.hidden) return;
+  const now = new Date();
+  drawTime(now, animate);
+  // Anchor each update to wall time so a delayed frame never accumulates drift.
+  const interval = state.seconds ? 1000 : 60000;
+  clockTimer = setTimeout(() => syncClock(true), interval - now.getTime() % interval);
 }
-document.addEventListener('visibilitychange', tick);
+
+document.addEventListener('visibilitychange', () => syncClock());
+window.addEventListener('pageshow', () => syncClock());
+reducedMotion.addEventListener('change', () => syncClock());
+
 document.querySelectorAll('[data-key]').forEach(input => {
   input.onchange = () => {
     state[input.dataset.key] = input.checked;
@@ -275,6 +331,37 @@ function moveItem(items, from, to) {
   renderCollection();
 }
 
+const favorites = $('#favorites');
+const fold = $('#fold');
+const categoryOptions = $('#category-options');
+fold.append(icon('chevron'));
+
+function updateDrawer() {
+  const collapsed = Boolean(state.collapsed);
+  favorites.hidden = !state.shortcuts;
+  favorites.classList.toggle('collapsed', collapsed);
+  categoryOptions.inert = collapsed;
+  $('#link-drawer').inert = collapsed;
+  fold.setAttribute('aria-expanded', String(!collapsed));
+  label(fold, collapsed ? '展开快捷方式' : '收起快捷方式');
+}
+
+fold.onclick = () => {
+  state.collapsed = !state.collapsed;
+  updateDrawer();
+  save();
+};
+
+function centerCategory() {
+  const categories = $('#categories');
+  const selected = categories.querySelector('[aria-pressed=true]');
+  if (!selected || !categories.clientWidth) return;
+  categories.scrollLeft = selected.offsetLeft - (categories.clientWidth - selected.offsetWidth) / 2;
+}
+
+// Recenter after unfolding or resizing, when the nav has regained its full width.
+new ResizeObserver(centerCategory).observe($('#categories'));
+
 $('#categories').addEventListener('wheel', event => {
   const bar = event.currentTarget;
   if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && bar.scrollWidth > bar.clientWidth) {
@@ -301,8 +388,7 @@ function renderLinks() {
     };
     categories.append(button);
   }
-  const selected = categories.querySelector('[aria-pressed=true]');
-  if (selected) categories.scrollLeft = selected.offsetLeft - (categories.clientWidth - selected.offsetWidth) / 2;
+  centerCategory();
   const links = $('#links');
   links.replaceChildren();
   for (const item of state.links.filter(link => link.group === state.group)) {
@@ -651,11 +737,13 @@ document.querySelectorAll('[data-tab]').forEach(button => {
 function render() {
   renderTheme();
   renderWallpaper();
-  tick();
-  $('#clock').hidden = !state.clock;
-  $('#favorites').hidden = !state.shortcuts;
-  document.querySelectorAll('[data-key]').forEach(input => input.checked = state[input.dataset.key]);
+  syncClock();
+  updateDrawer();
+  document.querySelectorAll('[data-key]').forEach(input => {
+    input.checked = Boolean(state[input.dataset.key]);
+  });
   $('[data-key="hour24"]').disabled = !state.clock;
+  $('[data-key="seconds"]').disabled = !state.clock;
   renderEngines();
   renderLinks();
   renderGroups();
@@ -664,4 +752,3 @@ function render() {
 
 render();
 if (state.wallpaper === 'custom') restoreImage();
-scheduleClock();

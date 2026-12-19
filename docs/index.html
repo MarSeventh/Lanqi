@@ -3,49 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <title>岚栖 · 新标签页隐私政策</title>
-  <style>
-    :root {color-scheme:light dark; --bg:#fafbfd; --ink:#19273a; --secondary:#506277; --link:#1356aa; --line:#dce3eb}
-    @media(prefers-color-scheme:dark){
-      :root {--bg:#141923; --ink:#f4f6fb; --secondary:#bccadc; --link:#9fc9ff; --line:#343d4b}
-    }
-    body {background:var(--bg);color:var(--ink);margin:0;font:16px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-    main {max-width:730px;padding:clamp(30px,6vw,76px) 6vw 80px;margin:auto;overflow-wrap:anywhere}
-    h1 {font-size:clamp(24px,4vw,36px);margin:0;line-height:1.35;letter-spacing:-.015em}
-    h1 + p {margin:12px 0 28px;color:var(--secondary);font-size:14px}
-    h2 {font-size:21px;margin:36px 0 14px;padding-top:22px;border-top:1px solid var(--line)}
-    ul {padding-left:1.35em}
-    li {margin-bottom:.7em}
-    a {color:var(--link);text-underline-offset:4px}
-  </style>
+  <meta name="description" content="岚栖为 Microsoft Edge 提供可自定义的新标签页，支持分组快捷方式、自选壁纸、圆体时钟与自定义搜索。">
+  <title>岚栖 · 新标签页</title>
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
 </head>
 <body>
+  <header>
+    <div class="brand"><img src="media/icon.png" alt="" width="38" height="38">岚栖</div>
+    <nav aria-label="站点导航">
+      <a href="#install">安装方法</a>
+      <a href="privacy/">隐私政策</a>
+      <a href="https://github.com/MarSeventh/Lanqi">GitHub ↗</a>
+    </nav>
+  </header>
   <main>
-<h1>岚栖 · 新标签页隐私政策</h1>
-<p>适用于 Microsoft Edge 扩展 1.0.1 版｜更新于 2026 年 12 月 19 日</p>
-<p>岚栖用你选择的壁纸、搜索引擎和快捷方式替换 Microsoft Edge 的新标签页。你无需创建账户。开发者不会通过扩展接收你的壁纸、快捷方式、搜索词或浏览记录，也不出售这些信息。扩展没有广告、分析服务或跟踪代码。</p>
-<h2>哪些信息保存在设备上</h2>
-<ul>
-<li><strong>页面设置。</strong> 扩展在当前 Edge 配置文件的本地存储中保存颜色模式、壁纸选择、时钟和链接打开方式等偏好，以便在下次打开新标签页时恢复。</li>
-<li><strong>快捷方式和搜索引擎。</strong> 你填写的网站名称、网址、分类、排列顺序、自定义搜索引擎名称与网址模板，以及当前选中的分类和引擎，都保存在同一配置文件的 localStorage 中。请勿把密码、访问令牌等机密信息写入网址。</li>
-<li><strong>本地图片。</strong> 选作壁纸的图片文件保存在当前配置文件的 IndexedDB 中，仅用于显示背景和预览。扩展不会将图片上传至服务器。</li>
-</ul>
-<p>同一配置文件内打开的岚栖标签页会共享这些设置。扩展不提供跨设备同步。内置壁纸和图标随扩展安装，显示新标签页无需向外部网站请求这些资源。</p>
-<h2>什么时候会连接第三方网站</h2>
-<p>只有当你提交搜索、输入网址并确认打开，或点击快捷方式时，浏览器才会按你的操作访问相应网站。岚栖不会在你输入过程中请求在线搜索建议。</p>
-<ul>
-<li><strong>搜索。</strong> 提交搜索时，浏览器会把搜索词放入所选引擎的 HTTPS 网址并访问该网址。初始引擎为 Google。你可以改用必应、百度、DuckDuckGo 或自己添加的服务。请只添加你信任的搜索服务。</li>
-<li><strong>访问网站。</strong> 当输入内容被识别为网址，或你打开快捷方式时，浏览器会访问目标网站。对于普通网站，使用 HTTP 的连接可能未经加密。</li>
-</ul>
-<p>目标网站可能收到搜索词或请求的网址、IP 地址、浏览器信息及该网站已有的 Cookie。相关服务按各自的隐私政策处理这些信息。岚栖不记录搜索历史，不读取 Edge 的浏览历史或收藏夹。Edge 自身可能在浏览历史中保留访问过的网址和其中的搜索词。</p>
-<p>内置搜索服务的隐私说明见 <a href="https://policies.google.com/privacy?hl=zh-CN">Google</a>、<a href="https://privacy.microsoft.com/zh-cn/privacystatement">微软必应</a>、<a href="https://privacy.baidu.com/policy">百度</a> 和 <a href="https://duckduckgo.com/privacy">DuckDuckGo</a>。</p>
-<h2>如何查看、更改和删除</h2>
-<p>在左上角的九宫格中查看或编辑快捷方式，在「设置 → 搜索」中切换引擎、编辑或删除自定义模板。删除分类时，其中的快捷方式会移至确认框指明的分类。要删除某个网址，请单独删除对应快捷方式。</p>
-<p>新上传的壁纸会替换上一次上传的文件。切换至纯色或内置壁纸仍会保留最近上传的一张图片，供你再次使用。</p>
-<p>数据会保留到你删除、覆盖相应内容或清除扩展数据为止。要清除全部本地扩展数据，可在 Edge 的「扩展 → 管理扩展」中移除岚栖。仅禁用扩展会保留数据。浏览器历史记录和第三方服务保存的数据需分别在 Edge 和相应服务中管理。</p>
-<h2>政策更新与联系</h2>
-<p>如果数据处理方式发生变化，我们会更新本页和更新日期。如有隐私问题，请通过 <a href="https://github.com/MarSeventh/Lanqi/issues">岚栖的 GitHub Issues</a> 联系开发者。请勿在公开反馈中附上私人网址、搜索记录或个人照片。</p>
+    <section class="intro">
+      <div class="summary">
+        <h1>把常用网站<br><span>放在眼前</span></h1>
+        <p>为 Microsoft Edge 定制你的新标签页。<br>把网站分组，选好搜索引擎，换上喜欢的壁纸。</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/MarSeventh/Lanqi/releases/latest/download/Lanqi-Edge.zip">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2"/></svg>
+            下载扩展
+          </a>
+          <a class="play" href="media/lanqi.mp4" aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor"/></svg>
+            观看演示
+          </a>
+        </div>
+      </div>
+      <figure>
+        <div class="frame"><img id="screenshot" src="media/light.jpg" width="1280" height="800" alt="雪山暮色壁纸下的浅色新标签页"></div>
+        <figcaption aria-label="切换界面预览">
+          <button data-file="light" data-alt="雪山暮色壁纸下的浅色新标签页" aria-pressed="true">浅色</button>
+          <button data-file="dark" data-alt="带秒数的深色时钟与银河壁纸" aria-pressed="false">深色</button>
+          <button data-file="work" data-alt="工作分类中的常用网站" aria-pressed="false">分组</button>
+          <button data-file="search" data-alt="选择搜索引擎的下拉菜单" aria-pressed="false">搜索</button>
+          <button data-file="wallpaper" data-alt="选择背景、调整亮度和模糊程度" aria-pressed="false">壁纸</button>
+          <button data-file="folded" data-alt="折叠快捷方式后的新标签页" aria-pressed="false">收起</button>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="install">
+      <h2>在 Edge 中安装</h2>
+      <ol>
+        <li>解压 <strong>Lanqi-Edge.zip</strong>，将文件夹放在准备长期保留的位置。</li>
+        <li>在地址栏输入 <code>edge://extensions/</code>，打开「开发人员模式」。</li>
+        <li>点击「加载解压缩的扩展」，选择直接包含 <code>manifest.json</code> 的文件夹。</li>
+      </ol>
+      <p>更新时请覆盖原文件夹里的内容，再点击「重新加载」，以保留本地偏好。</p>
+    </section>
   </main>
+  <footer>
+    <span>岚栖 · 新标签页</span>
+    <a href="https://github.com/MarSeventh/Lanqi/issues">反馈问题</a>
+    <a href="privacy/">隐私政策</a>
+  </footer>
+  <dialog id="demo" aria-label="岚栖宣传片">
+    <button aria-label="关闭视频">×</button>
+    <video src="media/lanqi.mp4" playsinline controls preload="none" poster="media/poster.jpg" aria-label="演示时钟滚动、折叠快捷方式、网站分组、搜索与外观设置"></video>
+  </dialog>
 </body>
 </html>

@@ -27,7 +27,7 @@
   </header>
   <main>
     <div id="clock">
-      <time id="time"></time>
+      <time id="time"><span id="digits" aria-hidden="true"></span></time>
       <div id="date"></div>
     </div>
     <form id="search" role="search" autocomplete="off">
@@ -38,10 +38,17 @@
     </form>
     <section id="favorites" aria-label="快捷方式">
       <div class="glass" id="category-bar">
-        <nav id="categories" aria-label="快捷方式分类"></nav>
-        <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
+        <div id="category-options">
+          <nav id="categories" aria-label="快捷方式分类"></nav>
+          <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
+        </div>
+        <button id="fold" aria-controls="category-options link-drawer" aria-expanded="true">
+          <span>快捷方式</span>
+        </button>
       </div>
-      <div id="links"></div>
+      <div id="link-drawer">
+        <div class="drawer-content"><div id="links"></div></div>
+      </div>
     </section>
   </main>
   <footer>
@@ -71,7 +78,8 @@
         <div class="surface">
           <label class="row">时钟和日期<input type="checkbox" role="switch" data-key="clock"></label>
           <label class="row">24 小时制<input type="checkbox" role="switch" data-key="hour24"></label>
-          <label class="row">快捷方式<input type="checkbox" role="switch" data-key="shortcuts"></label>
+          <label class="row">显示秒数<input type="checkbox" role="switch" data-key="seconds"></label>
+          <label class="row">显示快捷方式<input type="checkbox" role="switch" data-key="shortcuts"></label>
           <label class="row">在新标签页打开链接和搜索结果<input type="checkbox" role="switch" data-key="newTab"></label>
         </div>
       </section>

@@ -24,3 +24,7 @@ Copyright (C) 2026 MarSeventh
 
 网站图标用于识别对应服务，不代表服务提供方的赞助或认可。
 来源图标集为 Iconify 的 logos 与 simple-icons，保留了原始图标名。
+
+## 字体
+
+时钟优先使用系统圆体。离线备用字体为 [Nunito](https://github.com/googlefonts/nunito)，采用 SIL Open Font License 1.1，由 [Fontsource](https://fontsource.org/fonts/nunito) 提供拉丁字符可变字体文件。完整声明见 [assets/fonts/OFL.txt](assets/fonts/OFL.txt)。
