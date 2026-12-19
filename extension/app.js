@@ -1,0 +1,667 @@
+'use strict';
+
+const $ = selector => document.querySelector(selector);
+const root = document.documentElement;
+const panel = $('#panel');
+const editor = $('#editor');
+const query = $('#query');
+const menu = $('#engines');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+// Preserve the original storage names for users updating an unpacked installation.
+const storageKey = 'luma-v1';
+let state = JSON.parse(localStorage.getItem(storageKey)) || defaultState();
+let imageURL;
+let dragId;
+let statusTimer;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = art[name];
+  return svg;
+}
+
+function label(button, text) {
+  button.title = text;
+  button.setAttribute('aria-label', text);
+}
+
+function buttonWithIcon(name, title, action, className = 'mini') {
+  const button = element('button', className);
+  button.type = 'button';
+  label(button, title);
+  button.append(icon(name));
+  button.onclick = action;
+  return button;
+}
+
+document.querySelectorAll('[data-icon]').forEach(button => button.prepend(icon(button.dataset.icon)));
+document.querySelectorAll('.close, .cancel').forEach(button => {
+  button.onclick = () => button.closest('dialog').close();
+});
+for (const dialog of [panel, editor]) {
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+
+function showStatus(message) {
+  const status = $('#status');
+  status.textContent = message;
+  status.hidden = false;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => status.hidden = true, 3000);
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    showStatus('本地存储空间不足，未能保存更改');
+  }
+}
+
+window.addEventListener('storage', event => {
+  if (event.key !== storageKey || !event.newValue) return;
+  const previousImage = state.imageVersion;
+  state = JSON.parse(event.newValue);
+  render();
+  if (state.imageVersion !== previousImage || (state.wallpaper === 'custom' && !imageURL)) restoreImage();
+});
+
+function renderTheme() {
+  const dark = state.theme === 'auto' ? systemTheme.matches : state.theme === 'dark';
+  root.classList.toggle('dark', dark);
+  const toggle = $('#toggle-theme');
+  toggle.replaceChildren(icon(dark ? 'sun' : 'moon'));
+  label(toggle, dark ? '切换到浅色' : '切换到深色');
+  document.querySelectorAll('[data-theme]').forEach(button => {
+    button.setAttribute('aria-pressed', state.theme === button.dataset.theme);
+  });
+}
+
+function changeTheme(theme) {
+  state.theme = theme;
+  renderTheme();
+  save();
+}
+
+$('#toggle-theme').onclick = () => changeTheme(root.classList.contains('dark') ? 'light' : 'dark');
+systemTheme.addEventListener('change', renderTheme);
+document.querySelectorAll('[data-theme]').forEach(button => {
+  button.onclick = () => changeTheme(button.dataset.theme);
+});
+
+function tick() {
+  const now = new Date();
+  const hours = now.getHours();
+  const hour = state.hour24 ? hours : hours % 12 || 12;
+  const time = $('#time');
+  time.textContent = String(hour).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  time.dateTime = now.toISOString();
+  if (!state.hour24) time.append(element('small', '', hours < 12 ? 'AM' : 'PM'));
+  $('#date').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日   星期' + '日一二三四五六'[now.getDay()];
+}
+
+function scheduleClock() {
+  tick();
+  setTimeout(scheduleClock, 60020 - Date.now() % 60000);
+}
+document.addEventListener('visibilitychange', tick);
+document.querySelectorAll('[data-key]').forEach(input => {
+  input.onchange = () => {
+    state[input.dataset.key] = input.checked;
+    save();
+    render();
+  };
+});
+
+function logo(item) {
+  const mark = element('span', 'mark');
+  mark.setAttribute('aria-hidden', 'true');
+  const host = new URL(item.url).hostname;
+  const brand = Object.keys(brands).find(domain => host === domain || host.endsWith('.' + domain));
+  const file = item.logo || brands[brand];
+  if (file) {
+    const img = element('img');
+    img.alt = '';
+    img.src = 'assets/icons/' + file + '.svg';
+    mark.dataset.logo = file;
+    mark.append(img);
+  } else {
+    const hue = [...host].reduce((value, ch) => (value * 31 + ch.codePointAt(0)) % 360, 0);
+    mark.style.background = 'hsl(' + hue + ' 53% 45%)';
+    mark.textContent = [...item.name][0].toUpperCase();
+  }
+  return mark;
+}
+
+function providers() {
+  return [...builtins, ...state.engines];
+}
+
+function currentProvider() {
+  return providers().find(item => item.id === state.engine) || builtins[0];
+}
+
+function selectEngine(id) {
+  state.engine = id;
+  save();
+  renderEngines();
+}
+
+function showMenu(open) {
+  menu.hidden = !open;
+  $('#picker').setAttribute('aria-expanded', open);
+}
+
+function renderEngines() {
+  const current = currentProvider();
+  $('#picker').replaceChildren(logo(current), icon('chevron'));
+  $('#picker').title = current.name + ' · 切换搜索引擎';
+  menu.replaceChildren();
+  $('#providers').replaceChildren();
+  for (const engine of providers()) {
+    const choice = element('button', 'provider');
+    choice.type = 'button';
+    choice.append(logo(engine), element('span', 'ellipsis', engine.name));
+    choice.setAttribute('aria-pressed', engine.id === current.id);
+    if (engine.id === current.id) choice.append(icon('check'));
+    const settingsChoice = choice.cloneNode(true);
+    settingsChoice.onclick = () => selectEngine(engine.id);
+    choice.onclick = () => {
+      selectEngine(engine.id);
+      showMenu(false);
+      query.focus();
+    };
+    menu.append(choice);
+    const row = element('div', 'row');
+    row.append(settingsChoice);
+    if (!engine.logo) {
+      row.append(buttonWithIcon('edit', '编辑' + engine.name, () => edit('engine', engine)));
+    }
+    $('#providers').append(row);
+  }
+  const manage = buttonWithIcon('settings', '管理搜索引擎', () => {
+    showMenu(false);
+    openPanel('searching');
+  }, '');
+  manage.append('管理搜索引擎');
+  menu.append(manage);
+}
+
+$('#picker').onclick = () => showMenu(menu.hidden);
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('#picker, #engines')) showMenu(false);
+});
+$('#search').addEventListener('focusout', event => {
+  if (event.relatedTarget && !event.relatedTarget.closest('#picker, #engines')) showMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (editor.open || panel.open || event.isComposing) return;
+  if (event.key === 'Escape' && !menu.hidden) {
+    showMenu(false);
+    $('#picker').focus();
+  }
+  if (event.key === '/' && event.target !== query && !event.metaKey && !event.ctrlKey) {
+    event.preventDefault();
+    query.focus();
+  }
+  if (event.key === 'ArrowDown' && event.target === $('#picker')) {
+    event.preventDefault();
+    showMenu(true);
+    menu.querySelector('button').focus();
+  }
+});
+
+// Never navigate to script, data or browser-internal URLs from user input.
+function webAddress(input) {
+  if (!input || /[\r\n\t\\]/.test(input)) return null;
+  const absolute = /^https?:\/\//i.test(input);
+  if (!absolute && /^[a-z][\w+.-]*:/i.test(input) && !/^[\w.-]+:\d+(?:[/?#]|$)/.test(input)) return null;
+  try {
+    const url = new URL(absolute ? input : 'https://' + input);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+$('#search').onsubmit = event => {
+  event.preventDefault();
+  const text = query.value.trim();
+  if (!text) return query.focus();
+  const looksLikeURL = /^(?:https?:\/\/|localhost(?:[:/?#]|$)|\[[:\da-f]+\]|[^\s/?#]+\.[^\s/?#]+)/i.test(text);
+  const address = looksLikeURL && !/\s/.test(text) && webAddress(text);
+  const provider = currentProvider();
+  if (!address && webAddress(provider.url)?.protocol !== 'https:') {
+    showStatus('请切换搜索引擎，或将搜索网址改为 HTTPS');
+    return;
+  }
+  const destination = address ? address.href : provider.url.replaceAll('%s', encodeURIComponent(text));
+  if (state.newTab) window.open(destination, '_blank', 'noopener,noreferrer');
+  else location.assign(destination);
+};
+
+function linkTo(item, className) {
+  const link = element('a', className);
+  link.href = item.url;
+  link.title = item.name + ' · ' + item.url;
+  link.rel = 'noopener noreferrer';
+  if (state.newTab) link.target = '_blank';
+  link.append(logo(item), element('span', className === 'tile' ? 'caption' : 'ellipsis', item.name));
+  return link;
+}
+
+function moveItem(items, from, to) {
+  if (from < 0 || to < 0 || from >= items.length || to >= items.length) return;
+  const [item] = items.splice(from, 1);
+  items.splice(to, 0, item);
+  save();
+  renderLinks();
+  renderGroups();
+  renderCollection();
+}
+
+$('#categories').addEventListener('wheel', event => {
+  const bar = event.currentTarget;
+  if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && bar.scrollWidth > bar.clientWidth) {
+    event.preventDefault();
+    bar.scrollLeft += event.deltaY;
+  }
+}, { passive: false });
+
+function renderLinks() {
+  const categories = $('#categories');
+  categories.replaceChildren();
+  for (const group of state.groups) {
+    const button = element('button', '', group.name);
+    button.setAttribute('aria-pressed', state.group === group.id);
+    button.title = group.name + ' · 右键编辑分类';
+    button.onclick = () => {
+      state.group = group.id;
+      save();
+      renderLinks();
+    };
+    button.oncontextmenu = event => {
+      event.preventDefault();
+      edit('group', group);
+    };
+    categories.append(button);
+  }
+  const selected = categories.querySelector('[aria-pressed=true]');
+  if (selected) categories.scrollLeft = selected.offsetLeft - (categories.clientWidth - selected.offsetWidth) / 2;
+  const links = $('#links');
+  links.replaceChildren();
+  for (const item of state.links.filter(link => link.group === state.group)) {
+    const wrapper = element('div', 'shortcut');
+    const link = linkTo(item, 'tile');
+    wrapper.append(link, buttonWithIcon('edit', '编辑' + item.name, () => edit('link', item), 'quick-edit'));
+    wrapper.oncontextmenu = event => {
+      event.preventDefault();
+      edit('link', item);
+    };
+    link.ondragstart = event => {
+      dragId = item.id;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', item.url);
+    };
+    link.ondragend = () => {
+      dragId = null;
+      wrapper.classList.remove('drop-target');
+    };
+    wrapper.ondragover = event => {
+      if (!dragId || dragId === item.id) return;
+      event.preventDefault();
+      wrapper.classList.add('drop-target');
+    };
+    wrapper.ondragleave = () => wrapper.classList.remove('drop-target');
+    wrapper.ondrop = event => {
+      event.preventDefault();
+      const from = state.links.findIndex(link => link.id === dragId);
+      dragId = null;
+      moveItem(state.links, from, state.links.indexOf(item));
+    };
+    links.append(wrapper);
+  }
+  const add = element('button', 'tile');
+  const plus = element('span', 'mark glass');
+  plus.append(icon('plus'));
+  label(add, '添加快捷方式');
+  add.append(plus, element('span', 'caption', '添加'));
+  add.onclick = () => edit('link');
+  const wrapper = element('div', 'shortcut');
+  wrapper.append(add);
+  links.append(wrapper);
+}
+
+function renderCollection() {
+  const filter = $('#filter').value.trim().toLowerCase();
+  const collection = $('#collection');
+  collection.replaceChildren();
+  for (const group of state.groups) {
+    const matches = state.links.filter(item => item.group === group.id &&
+      [item.name, item.url, group.name].some(text => text.toLowerCase().includes(filter)));
+    if (!matches.length) continue;
+    const list = element('div', 'surface');
+    for (const item of matches) {
+      const row = element('div', 'row');
+      row.append(linkTo(item, ''), buttonWithIcon('edit', '编辑' + item.name, () => edit('link', item)));
+      list.append(row);
+    }
+    collection.append(element('h2', '', group.name), list);
+  }
+  if (!collection.children.length) {
+    collection.append(element('p', '', filter ? '没有匹配的快捷方式' : '还没有快捷方式'));
+  }
+}
+
+function renderGroups() {
+  const list = $('#group-list');
+  list.replaceChildren();
+  state.groups.forEach((group, index) => {
+    const row = element('div', 'row');
+    const count = state.links.filter(item => item.group === group.id).length;
+    const up = buttonWithIcon('up', '上移' + group.name, () => moveItem(state.groups, index, index - 1));
+    const down = buttonWithIcon('down', '下移' + group.name, () => moveItem(state.groups, index, index + 1));
+    up.disabled = index === 0;
+    down.disabled = index === state.groups.length - 1;
+    row.append(element('span', 'ellipsis', group.name), element('span', 'count', count + ' 个'),
+      up, down, buttonWithIcon('edit', '编辑' + group.name, () => edit('group', group)));
+    list.append(row);
+  });
+}
+
+function edit(type, original) {
+  const form = $('#edit-form');
+  const fields = form.elements;
+  const isGroup = type === 'group';
+  const isEngine = type === 'engine';
+  const noun = isGroup ? '分类' : isEngine ? '搜索引擎' : '快捷方式';
+  const error = $('#editor .error');
+  const remove = $('#delete');
+  error.textContent = '';
+  $('#editor-title').textContent = (original ? '编辑' : '添加') + noun;
+  fields.name.maxLength = isGroup ? 12 : 40;
+  fields.name.value = original?.name || '';
+  fields.name.placeholder = isGroup ? '分类名称' : isEngine ? '搜索引擎名称' : '网站名称';
+  $('#address').hidden = isGroup;
+  $('#address span').textContent = isEngine ? '搜索网址模板' : '网址';
+  fields.url.required = !isGroup;
+  fields.url.value = original?.url || '';
+  fields.url.placeholder = isEngine ? 'https://example.com/search?q=%s' : 'https://example.com';
+  $('#template-hint').hidden = !isEngine;
+  $('#destination').hidden = type !== 'link';
+  fields.group.replaceChildren(...state.groups.map(group => new Option(group.name, group.id)));
+  fields.group.value = original?.group || state.group;
+  remove.hidden = !original || (isGroup && state.groups.length === 1);
+  const listKey = isGroup ? 'groups' : isEngine ? 'engines' : 'links';
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    const item = { id: original?.id || crypto.randomUUID(), name: fields.name.value.trim() };
+    const list = state[listKey];
+    const index = list.findIndex(entry => entry.id === item.id);
+    if (original && index < 0) {
+      error.textContent = '其他标签页已删除此项，请关闭后重试。';
+      return;
+    }
+    if (!item.name) {
+      error.textContent = '请填写名称';
+      return;
+    }
+    const existing = isEngine ? providers() : list;
+    if (type !== 'link' && existing.some(entry => entry.id !== item.id && entry.name.toLowerCase() === item.name.toLowerCase())) {
+      error.textContent = '已有同名' + noun;
+      return;
+    }
+    if (!isGroup) {
+      const input = fields.url.value.trim();
+      const url = webAddress(input);
+      if (!url || (!url.hostname.includes('.') && !url.hostname.includes(':') && url.hostname !== 'localhost' && !/^https?:\/\//i.test(input))) {
+        error.textContent = '请输入有效的 HTTP 或 HTTPS 网址';
+        return;
+      }
+      if (isEngine && url.protocol !== 'https:') {
+        error.textContent = '搜索网址必须使用 HTTPS';
+        return;
+      }
+      if (isEngine && !(url.pathname + url.search + url.hash).includes('%s')) {
+        error.textContent = '请在网址路径或参数中加入 %s 代表搜索词';
+        return;
+      }
+      item.url = url.href;
+    }
+    if (type === 'link') {
+      item.group = fields.group.value;
+      if (!state.groups.some(group => group.id === item.group)) {
+        error.textContent = '分类已变更，请关闭后重试。';
+        return;
+      }
+      state.group = item.group;
+    }
+    if (isEngine) state.engine = item.id;
+    if (isGroup && !original) state.group = item.id;
+    if (original) list[index] = item;
+    else list.push(item);
+    save();
+    editor.close();
+    render();
+  };
+
+  remove.onclick = () => {
+    const confirm = $('#confirm');
+    const fallback = state.groups.find(group => group.id !== original.id);
+    if (isGroup && !fallback) return;
+    $('#confirm-title').textContent = '删除“' + original.name + '”？';
+    $('#confirm p').textContent = isGroup
+      ? '该分类中的快捷方式将移到“' + fallback.name + '”。'
+      : '删除后无法撤销。';
+    confirm.returnValue = '';
+    confirm.onclose = () => {
+      if (confirm.returnValue !== 'delete') return;
+      if (isGroup) {
+        if (!state.groups.some(group => group.id === fallback.id)) return;
+        for (const item of state.links) {
+          if (item.group === original.id) item.group = fallback.id;
+        }
+        if (state.group === original.id) state.group = fallback.id;
+      }
+      if (isEngine && state.engine === original.id) state.engine = builtins[0].id;
+      state[listKey] = state[listKey].filter(entry => entry.id !== original.id);
+      save();
+      editor.close();
+      render();
+    };
+    confirm.showModal();
+  };
+  editor.showModal();
+  fields.name.focus();
+}
+
+// Store only the most recent uploaded image, separate from small synchronous preferences.
+function imageStore(file) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('luma-images', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('wallpapers');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const transaction = db.transaction('wallpapers', file ? 'readwrite' : 'readonly');
+      const store = transaction.objectStore('wallpapers');
+      const action = file ? store.put(file, 'custom') : store.get('custom');
+      transaction.oncomplete = () => {
+        db.close();
+        resolve(action.result);
+      };
+      transaction.onabort = () => {
+        db.close();
+        reject(transaction.error);
+      };
+    };
+  });
+}
+
+async function restoreImage() {
+  try {
+    const file = await imageStore();
+    if (!file && !imageURL) return;
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = file ? URL.createObjectURL(file) : null;
+    renderWallpaper();
+  } catch {
+    showStatus('未能读取本地壁纸');
+  }
+}
+
+function wallpaperSource(id) {
+  if (id === 'custom') return imageURL;
+  if (Object.hasOwn(wallpapers, id)) return 'assets/wallpapers/' + id + '.webp';
+}
+
+function selectWallpaper(id) {
+  state.wallpaper = id;
+  $('#background .error').textContent = '';
+  save();
+  renderWallpaper();
+}
+
+function renderFilters() {
+  root.style.setProperty('--dim', state.dim + '%');
+  root.style.setProperty('--blur', state.blur + 'px');
+  for (const key of ['dim', 'blur']) {
+    const input = $('#' + key);
+    input.value = state[key];
+    input.nextElementSibling.value = state[key] + (key === 'dim' ? '%' : ' px');
+  }
+}
+
+function renderWallpaper() {
+  const background = $('#wallpaper');
+  const src = wallpaperSource(state.wallpaper);
+  background.style.backgroundImage = src ? 'url("' + src + '")' : 'none';
+  background.style.backgroundColor = state.color;
+  background.style.backgroundPosition = state.wallpaper === 'dusk' ? 'center 30%' : 'center';
+  $('#color').value = state.color;
+  $('#use-color').setAttribute('aria-pressed', state.wallpaper === 'solid');
+  renderFilters();
+  if ($('#background').hidden) return;
+  const gallery = $('#gallery');
+  gallery.replaceChildren();
+  const choices = { ...wallpapers };
+  if (imageURL) choices.custom = '上传的图片';
+  for (const [id, name] of Object.entries(choices)) {
+    const option = element('button');
+    label(option, name);
+    option.style.backgroundImage = 'url("' + wallpaperSource(id) + '")';
+    option.setAttribute('aria-pressed', id === state.wallpaper);
+    if (id === state.wallpaper) option.append(icon('check'));
+    option.onclick = () => selectWallpaper(id);
+    gallery.append(option);
+  }
+}
+
+for (const key of ['dim', 'blur']) {
+  const input = $('#' + key);
+  input.oninput = () => {
+    state[key] = input.valueAsNumber;
+    renderFilters();
+  };
+  input.onchange = save;
+}
+$('#color').oninput = event => {
+  state.color = event.target.value;
+  selectWallpaper('solid');
+};
+$('#use-color').onclick = () => selectWallpaper('solid');
+$('#upload').onclick = () => $('#file').click();
+$('#file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const error = $('#background .error');
+  if (file.size > 30 * 1024 * 1024) {
+    error.textContent = '请使用不超过 30 MB 的图片';
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    $('#upload').disabled = true;
+    if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) throw new Error('Unsupported image');
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    await imageStore(file);
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = url;
+    state.imageVersion = Date.now();
+    selectWallpaper('custom');
+  } catch {
+    URL.revokeObjectURL(url);
+    error.textContent = '无法保存图片，请检查文件格式或本机存储空间。';
+  } finally {
+    $('#upload').disabled = false;
+  }
+};
+
+function openPanel(tab) {
+  const library = tab === 'all-links';
+  $('#panel-title').textContent = library ? '全部快捷方式' : '设置';
+  $('#tabs').hidden = library;
+  document.querySelectorAll('[data-tab]').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.tab === tab);
+  });
+  document.querySelectorAll('#panel-content section').forEach(section => section.hidden = section.id !== tab);
+  if (library) {
+    $('#filter').value = '';
+    renderCollection();
+  }
+  if (tab === 'background') {
+    renderWallpaper();
+    if (!imageURL && state.imageVersion) restoreImage();
+  }
+  if (!panel.open) panel.showModal();
+  panel.scrollTop = 0;
+  if (library) $('#filter').focus();
+}
+
+$('#preferences').onclick = () => openPanel('appearance');
+$('#change-wallpaper').onclick = () => openPanel('background');
+$('#library').onclick = () => openPanel('all-links');
+$('#filter').oninput = renderCollection;
+$('#new-engine').onclick = () => edit('engine');
+$('#new-category').onclick = $('#add-group').onclick = () => edit('group');
+$('#add-link').onclick = () => edit('link');
+document.querySelectorAll('[data-tab]').forEach(button => {
+  button.onclick = () => openPanel(button.dataset.tab);
+});
+
+function render() {
+  renderTheme();
+  renderWallpaper();
+  tick();
+  $('#clock').hidden = !state.clock;
+  $('#favorites').hidden = !state.shortcuts;
+  document.querySelectorAll('[data-key]').forEach(input => input.checked = state[input.dataset.key]);
+  $('[data-key="hour24"]').disabled = !state.clock;
+  renderEngines();
+  renderLinks();
+  renderGroups();
+  if (!$('#all-links').hidden) renderCollection();
+}
+
+render();
+if (state.wallpaper === 'custom') restoreImage();
+scheduleClock();

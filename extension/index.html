@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新标签页</title>
+  <link rel="icon" href="assets/lanqi32.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="wallpaper" aria-hidden="true"></div>
+  <div id="shade" aria-hidden="true"></div>
+  <header>
+    <button class="glass round" id="library" aria-label="全部快捷方式" title="全部快捷方式">
+      <svg viewBox="0 0 24 24" class="dots" aria-hidden="true">
+        <circle cx="5" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/>
+        <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>
+        <circle cx="5" cy="19" r="1.7"/><circle cx="12" cy="19" r="1.7"/><circle cx="19" cy="19" r="1.7"/>
+      </svg>
+    </button>
+    <div class="controls">
+      <button class="glass round" id="toggle-theme"></button>
+      <button class="glass round" id="preferences" title="设置" aria-label="设置" data-icon="settings"></button>
+    </div>
+  </header>
+  <main>
+    <div id="clock">
+      <time id="time"></time>
+      <div id="date"></div>
+    </div>
+    <form id="search" role="search" autocomplete="off">
+      <button type="button" id="picker" aria-label="切换搜索引擎" aria-expanded="false" aria-controls="engines"></button>
+      <input type="text" id="query" aria-label="搜索或输入网址" placeholder="搜索或输入网址" spellcheck="false" autocomplete="off">
+      <button id="submit" type="submit" aria-label="搜索" title="搜索" data-icon="search"></button>
+      <div id="engines" hidden></div>
+    </form>
+    <section id="favorites" aria-label="快捷方式">
+      <div class="glass" id="category-bar">
+        <nav id="categories" aria-label="快捷方式分类"></nav>
+        <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
+      </div>
+      <div id="links"></div>
+    </section>
+  </main>
+  <footer>
+    <button class="glass" id="change-wallpaper" data-icon="photo">更换壁纸</button>
+  </footer>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="dialog-heading">
+      <h1 id="panel-title"></h1>
+      <button class="close" data-icon="close" aria-label="关闭"></button>
+    </div>
+    <nav id="tabs" aria-label="设置选项">
+      <button data-tab="appearance">外观</button>
+      <button data-tab="background">壁纸</button>
+      <button data-tab="searching">搜索</button>
+      <button data-tab="groups">分类</button>
+    </nav>
+    <div id="panel-content">
+      <section id="appearance">
+        <h2>颜色模式</h2>
+        <div id="themes">
+          <button data-theme="auto" data-icon="auto">跟随系统</button>
+          <button data-theme="light" data-icon="sun">浅色</button>
+          <button data-theme="dark" data-icon="moon">深色</button>
+        </div>
+        <h2>页面显示</h2>
+        <div class="surface">
+          <label class="row">时钟和日期<input type="checkbox" role="switch" data-key="clock"></label>
+          <label class="row">24 小时制<input type="checkbox" role="switch" data-key="hour24"></label>
+          <label class="row">快捷方式<input type="checkbox" role="switch" data-key="shortcuts"></label>
+          <label class="row">在新标签页打开链接和搜索结果<input type="checkbox" role="switch" data-key="newTab"></label>
+        </div>
+      </section>
+      <section id="background" hidden>
+        <div id="gallery"></div>
+        <div class="row upload">
+          <button id="upload" class="secondary" data-icon="upload">上传图片</button>
+          <input id="file" type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/gif">
+          <div class="color-choice"><button id="use-color">纯色背景</button><input type="color" id="color" aria-label="选择背景颜色"></div>
+        </div>
+        <div class="surface">
+          <label class="row">背景变暗<input type="range" id="dim" min="0" max="80"><output for="dim"></output></label>
+          <label class="row">背景模糊<input type="range" id="blur" min="0" max="30"><output for="blur"></output></label>
+        </div>
+        <p class="error" role="alert"></p>
+      </section>
+      <section id="searching" hidden>
+        <div id="providers" class="surface"></div>
+        <button id="new-engine" class="secondary" data-icon="plus">添加搜索引擎</button>
+      </section>
+      <section id="groups" hidden>
+        <div id="group-list" class="surface"></div>
+        <button id="add-group" class="secondary" data-icon="plus">添加分类</button>
+      </section>
+      <section id="all-links" hidden>
+        <div class="row">
+          <input id="filter" type="search" placeholder="查找快捷方式" aria-label="查找快捷方式">
+          <button id="add-link" class="secondary" data-icon="plus">添加</button>
+        </div>
+        <div id="collection"></div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form" autocomplete="off">
+      <div class="dialog-heading">
+        <h1 id="editor-title"></h1>
+        <button type="button" class="close" data-icon="close" aria-label="关闭"></button>
+      </div>
+      <label>名称<input name="name" required autofocus></label>
+      <label id="address"><span></span><input name="url" spellcheck="false" maxlength="4096"></label>
+      <p id="template-hint">请使用 HTTPS 网址，用 <code>%s</code> 代表搜索词。例如 https://www.google.com/search?q=%s</p>
+      <label id="destination">所属分类<select name="group"></select></label>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="danger" id="delete">删除</button>
+        <button type="button" class="secondary cancel">取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h1 id="confirm-title"></h1>
+    <p></p>
+    <form method="dialog" class="actions">
+      <button class="secondary" value="cancel" autofocus>取消</button>
+      <button class="destructive" value="delete">删除</button>
+    </form>
+  </dialog>
+  <div id="status" role="status" hidden></div>
+</body>
+</html>
