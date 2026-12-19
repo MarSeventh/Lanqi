@@ -15,17 +15,8 @@
   </div>
   <div id="shade" aria-hidden="true"></div>
   <header>
-    <button class="glass round" id="library" aria-label="全部快捷方式" title="全部快捷方式">
-      <svg viewBox="0 0 24 24" class="dots" aria-hidden="true">
-        <circle cx="5" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/>
-        <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>
-        <circle cx="5" cy="19" r="1.7"/><circle cx="12" cy="19" r="1.7"/><circle cx="19" cy="19" r="1.7"/>
-      </svg>
-    </button>
-    <div class="controls">
-      <button class="glass round" id="toggle-theme"></button>
-      <button class="glass round" id="preferences" title="设置" aria-label="设置" data-icon="settings"></button>
-    </div>
+    <button class="glass round" id="toggle-theme"></button>
+    <button class="glass round" id="preferences" title="设置" aria-label="设置" data-icon="settings"></button>
   </header>
   <main>
     <div id="clock">
@@ -44,8 +35,15 @@
           <nav id="categories" class="segments" aria-label="快捷方式分类"></nav>
           <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
         </div>
-        <button id="fold" aria-controls="category-options link-drawer" aria-expanded="true">
+        <button id="fold" aria-controls="category-options library link-drawer" aria-expanded="true">
           <span>快捷方式</span>
+        </button>
+        <button class="glass round" id="library" aria-label="全部快捷方式" title="全部快捷方式">
+          <svg viewBox="0 0 24 24" class="dots" aria-hidden="true">
+            <circle cx="5" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/>
+            <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>
+            <circle cx="5" cy="19" r="1.7"/><circle cx="12" cy="19" r="1.7"/><circle cx="19" cy="19" r="1.7"/>
+          </svg>
         </button>
       </div>
       <div id="link-drawer">
@@ -53,9 +51,6 @@
       </div>
     </section>
   </main>
-  <footer>
-    <button class="glass" id="change-wallpaper" data-icon="photo">更换壁纸</button>
-  </footer>
 
   <dialog id="panel" aria-labelledby="panel-title">
     <div class="dialog-heading">

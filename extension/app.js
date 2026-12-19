@@ -351,6 +351,7 @@ function updateDrawer() {
   favorites.hidden = !state.shortcuts;
   favorites.classList.toggle('collapsed', collapsed);
   categoryOptions.inert = collapsed;
+  $('#library').inert = collapsed;
   $('#link-drawer').inert = collapsed;
   fold.setAttribute('aria-expanded', String(!collapsed));
   label(fold, collapsed ? '展开快捷方式' : '收起快捷方式');
@@ -761,7 +762,6 @@ function openPanel(tab) {
 }
 
 $('#preferences').onclick = () => openPanel('appearance');
-$('#change-wallpaper').onclick = () => openPanel('background');
 $('#library').onclick = () => openPanel('all-links');
 $('#filter').oninput = renderCollection;
 $('#new-engine').onclick = () => edit('engine');
