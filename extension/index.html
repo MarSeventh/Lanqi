@@ -30,14 +30,13 @@
       <div id="engines" hidden></div>
     </form>
     <section id="favorites" aria-label="快捷方式">
-      <div class="glass" id="category-bar">
-        <div id="category-options">
+      <button id="expand" aria-label="展开快捷方式" title="展开快捷方式" aria-controls="category-bar link-drawer" aria-expanded="false" data-icon="chevron"></button>
+      <div id="category-bar">
+        <div class="glass" id="category-options">
           <nav id="categories" class="segments" aria-label="快捷方式分类"></nav>
           <button id="new-category" title="添加分类" aria-label="添加分类" data-icon="plus"></button>
+          <button id="fold" aria-label="收起快捷方式" title="收起快捷方式" aria-controls="categories new-category library link-drawer" aria-expanded="true" data-icon="chevron"></button>
         </div>
-        <button id="fold" aria-controls="category-options library link-drawer" aria-expanded="true">
-          <span>快捷方式</span>
-        </button>
         <button class="glass round" id="library" aria-label="全部快捷方式" title="全部快捷方式">
           <svg viewBox="0 0 24 24" class="dots" aria-hidden="true">
             <circle cx="5" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/>
@@ -73,7 +72,8 @@
         </div>
         <h2>页面显示</h2>
         <div class="surface">
-          <label class="row">时钟和日期<input type="checkbox" role="switch" data-key="clock"></label>
+          <label class="row">显示时间<input type="checkbox" role="switch" data-key="clock"></label>
+          <label class="row">显示日期<input type="checkbox" role="switch" data-key="date"></label>
           <label class="row">24 小时制<input type="checkbox" role="switch" data-key="hour24"></label>
           <label class="row">显示秒数<input type="checkbox" role="switch" data-key="seconds"></label>
           <label class="row">显示快捷方式<input type="checkbox" role="switch" data-key="shortcuts"></label>

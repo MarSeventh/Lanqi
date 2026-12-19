@@ -1,7 +1,7 @@
 <div align="center">
   <img src="extension/assets/lanqi128.png" width="80" alt="岚栖">
   <h1>岚栖 · 新标签页</h1>
-  <p>给 Microsoft Edge 换一张喜欢的壁纸，把常用网站、搜索和时钟放在一起。</p>
+  <p>给 Microsoft Edge 新标签页换上喜欢的壁纸，搭配玻璃时钟、搜索框和分组快捷方式。</p>
   <p>
     <a href="https://github.com/MarSeventh/Lanqi/releases/latest/download/Lanqi-Edge.zip"><strong>下载最新版扩展</strong></a> ·
     <a href="#本地安装">安装方法</a> ·
@@ -10,19 +10,20 @@
     <a href="https://github.com/MarSeventh/Lanqi/issues">问题反馈</a>
   </p>
   <a href="https://marseventh.github.io/Lanqi/#demo">
-    <img src="preview/motion.webp" width="864" alt="岚栖演示，逐位滚动的时钟、快捷方式收放、分组、搜索切换和深浅色外观">
+    <img src="preview/motion.webp" width="864" alt="岚栖演示，玻璃时钟逐位滚动、快捷方式收放与分组、搜索引擎切换和壁纸设置">
   </a>
 </div>
 
 | 浅色 · 雪山暮色 | 深色 · 银河 |
 | :---: | :---: |
-| ![浅色外观下的时钟、搜索框和常用网站](docs/media/light.jpg) | ![星空壁纸下显示秒数的深色时钟](docs/media/dark.jpg) |
+| ![雪山暮色下的玻璃时钟、搜索框和常用网站](docs/media/light.jpg) | ![银河壁纸下的深色搜索框与显示秒数的玻璃时钟](docs/media/dark.jpg) |
 
 ## 功能
 
-- **时钟与外观**　选择 12 或 24 小时制，按需显示秒数。数字逐位滚动，支持系统的「减少动态效果」。六张内置壁纸、纯色或自己的照片都可以搭配深浅色外观。
+- **玻璃外观**　时钟、搜索框和设置面板透出壁纸的色彩，深浅色可跟随系统切换。背景可选六张内置壁纸、纯色或自己的照片。
+- **时间与日期**　分别设置时间和日期是否显示，选择 12 或 24 小时制，按需显示秒数。数字逐位滚动，支持系统的「减少动态效果」。
 - **搜索与直达**　在 Google、必应、百度和 DuckDuckGo 之间切换，用 HTTPS 模板添加站内搜索，或直接输入网址。搜索设置只影响岚栖的搜索框。
-- **分组快捷方式**　拖动排序，右键编辑，在九宫格中跨分类查找网站。分类栏右侧的箭头可以收起整组网站，设置中也能完全隐藏快捷方式。
+- **分组快捷方式**　拖动排序，右键编辑，点击分类栏右侧的九宫格跨分类查找网站。收起后，点击搜索框下方的箭头即可展开，也可以在设置中完全隐藏快捷方式。
 - **本地保存**　偏好、快捷方式和上传的图片保存在当前 Edge 配置文件中。提交搜索时，搜索词直接发送给所选服务。
 
 ## 本地安装

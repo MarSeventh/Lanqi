@@ -112,8 +112,8 @@ document.querySelectorAll('[data-theme]').forEach(button => {
   button.onclick = () => changeTheme(button.dataset.theme);
 });
 
-const clock = $('#clock');
 const time = $('#time');
+const date = $('#date');
 const digits = $('#digits');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let clockTimer;
@@ -127,8 +127,6 @@ function drawTime(now, animate) {
 
   time.dateTime = now.toISOString();
   time.setAttribute('aria-label', period ? value + ' ' + period : value);
-  const date = (now.getMonth() + 1) + '月' + now.getDate() + '日   星期' + '日一二三四五六'[now.getDay()];
-  if ($('#date').textContent !== date) $('#date').textContent = date;
 
   const suffix = time.querySelector('small');
   if (!period) suffix?.remove();
@@ -171,12 +169,17 @@ function drawTime(now, animate) {
 
 function syncClock(animate = false) {
   clearTimeout(clockTimer);
-  clock.hidden = !state.clock;
-  if (clock.hidden || document.hidden) return;
+  time.hidden = !state.clock;
+  date.hidden = !state.date;
+  if ((time.hidden && date.hidden) || document.hidden) return;
   const now = new Date();
-  drawTime(now, animate);
+  if (!date.hidden) {
+    const text = (now.getMonth() + 1) + '月' + now.getDate() + '日   星期' + '日一二三四五六'[now.getDay()];
+    if (date.textContent !== text) date.textContent = text;
+  }
+  if (!time.hidden) drawTime(now, animate);
   // Anchor each update to wall time so a delayed frame never accumulates drift.
-  const interval = state.seconds ? 1000 : 60000;
+  const interval = state.clock && state.seconds ? 1000 : 60000;
   clockTimer = setTimeout(() => syncClock(true), interval - now.getTime() % interval);
 }
 
@@ -342,22 +345,23 @@ function moveItem(items, from, to) {
 
 const favorites = $('#favorites');
 const fold = $('#fold');
-const categoryOptions = $('#category-options');
+const expand = $('#expand');
+const categoryBar = $('#category-bar');
 const categories = $('#categories');
-fold.append(icon('chevron'));
 
 function updateDrawer() {
   const collapsed = Boolean(state.collapsed);
+  const focused = document.activeElement;
   favorites.hidden = !state.shortcuts;
   favorites.classList.toggle('collapsed', collapsed);
-  categoryOptions.inert = collapsed;
-  $('#library').inert = collapsed;
+  categoryBar.inert = collapsed;
+  expand.inert = !collapsed;
   $('#link-drawer').inert = collapsed;
-  fold.setAttribute('aria-expanded', String(!collapsed));
-  label(fold, collapsed ? '展开快捷方式' : '收起快捷方式');
+  if (focused === fold && collapsed) expand.focus({ preventScroll: true });
+  if (focused === expand && !collapsed) fold.focus({ preventScroll: true });
 }
 
-fold.onclick = () => {
+fold.onclick = expand.onclick = () => {
   state.collapsed = !state.collapsed;
   updateDrawer();
   save();
@@ -772,6 +776,8 @@ document.querySelectorAll('[data-tab]').forEach(button => {
 });
 
 function render() {
+  // Older profiles used a single switch for both time and date.
+  state.date ??= state.clock;
   renderTheme();
   renderWallpaper();
   syncClock();
