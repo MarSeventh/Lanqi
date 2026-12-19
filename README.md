@@ -12,7 +12,6 @@
   <a href="https://marseventh.github.io/Lanqi/#demo">
     <img src="preview/motion.webp" width="864" alt="岚栖演示，逐位滚动的时钟、快捷方式收放、分组、搜索切换和深浅色外观">
   </a>
-  <p><a href="https://marseventh.github.io/Lanqi/#demo">观看完整版宣传片 · 21 秒</a></p>
 </div>
 
 ## 界面预览
