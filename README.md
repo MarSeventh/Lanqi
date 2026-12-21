@@ -44,3 +44,7 @@
 ## 许可
 
 原创代码、文档及项目图标采用 [GNU GPL v3.0](LICENSE)（GPL-3.0-only）。第三方照片、网站图标和字体适用各自的许可及商标规则，详见 [素材说明](extension/NOTICE.md)。
+
+## 致谢
+
+感谢 [LINUX DO](https://linux.do/u/marseventh/summary) 社区的朋友们一直以来的分享与交流。
