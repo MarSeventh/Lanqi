@@ -3,8 +3,9 @@
   <h1>岚栖 · 新标签页</h1>
   <p>给 Microsoft Edge 新标签页换上喜欢的壁纸，搭配玻璃时钟、搜索框和分组快捷方式。</p>
   <p>
-    <a href="https://github.com/MarSeventh/Lanqi/releases/latest/download/Lanqi-Edge.zip"><strong>下载最新版扩展</strong></a> ·
-    <a href="#本地安装">安装方法</a> ·
+    <a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B2%9A%E6%A0%96-%C2%B7-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5/dpjkceacnelpjojiajkaijdjppmjjcag"><strong>从 Edge 商店安装</strong></a> ·
+    <a href="https://github.com/MarSeventh/Lanqi/releases/latest/download/Lanqi-Edge.zip">下载 ZIP</a> ·
+    <a href="#本地安装">本地安装</a> ·
     <a href="https://marseventh.github.io/Lanqi/">产品介绍</a> ·
     <a href="https://marseventh.github.io/Lanqi/privacy/">隐私政策</a> ·
     <a href="https://github.com/MarSeventh/Lanqi/issues">问题反馈</a>
