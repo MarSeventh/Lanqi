@@ -4,11 +4,7 @@
   <p>给 Microsoft Edge 新标签页换上喜欢的壁纸，搭配玻璃时钟、搜索框和分组快捷方式。</p>
   <p>
     <a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B2%9A%E6%A0%96-%C2%B7-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5/dpjkceacnelpjojiajkaijdjppmjjcag"><strong>从 Edge 商店安装</strong></a> ·
-    <a href="https://github.com/MarSeventh/Lanqi/releases/latest/download/Lanqi-Edge.zip">下载 ZIP</a> ·
-    <a href="#本地安装">本地安装</a> ·
-    <a href="https://marseventh.github.io/Lanqi/">产品介绍</a> ·
-    <a href="https://marseventh.github.io/Lanqi/privacy/">隐私政策</a> ·
-    <a href="https://github.com/MarSeventh/Lanqi/issues">问题反馈</a>
+    <a href="https://marseventh.github.io/Lanqi/">产品介绍</a>
   </p>
   <a href="https://marseventh.github.io/Lanqi/#demo">
     <img src="preview/motion.webp" width="864" alt="岚栖演示，玻璃时钟逐位滚动、快捷方式收放与分组、搜索引擎切换和壁纸设置">
@@ -25,7 +21,7 @@
 - **时间与日期**　分别设置时间和日期是否显示，选择 12 或 24 小时制，按需显示秒数。数字逐位滚动，支持系统的「减少动态效果」。
 - **搜索与直达**　在 Google、必应、百度和 DuckDuckGo 之间切换，用 HTTPS 模板添加站内搜索，或直接输入网址。搜索设置只影响岚栖的搜索框。
 - **分组快捷方式**　拖动排序，右键编辑，点击分类栏右侧的九宫格跨分类查找网站。收起后，点击搜索框下方的箭头即可展开，也可以在设置中完全隐藏快捷方式。
-- **本地保存**　偏好、快捷方式和上传的图片保存在当前 Edge 配置文件中。提交搜索时，搜索词直接发送给所选服务。
+- **本地保存**　偏好、快捷方式和上传的图片保存在当前 Edge 配置文件中。提交搜索时，搜索词直接发送给所选服务。详见[隐私政策](https://marseventh.github.io/Lanqi/privacy/)。
 
 ## 本地安装
 
